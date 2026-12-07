@@ -70,10 +70,17 @@ export class AssistantOutputFold {
  * @returns the selected output, or `undefined` when the child produced none.
  */
 export function finalAssistantOutput(events: readonly SessionEvent[]): readonly ContentBlock[] | undefined {
-  // TODO: this folds the complete suffix once per run/epoch settlement. If a
-  // long continuable epoch ever profiles hot here, scan backward with early
-  // exit for the last non-empty message and fold text deltas only on the
-  // no-message fallback.
+  // The last non-empty assistant message is the answer; scan backward and stop
+  // at the first one instead of folding the whole suffix.
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]
+    if (event?.type === 'assistant/message') {
+      const content = event.data.message.content
+      if (content.length > 0) return content
+    }
+  }
+  // No non-empty message exists, so only the accumulated text can be selected:
+  // run the same fold the backward scan skipped, text deltas included.
   const fold = new AssistantOutputFold()
   for (const event of events) fold.push(event)
   return fold.collect()

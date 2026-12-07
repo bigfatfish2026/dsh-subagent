@@ -8,7 +8,6 @@ import AgentRegistry from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
 import { unsupportedModel, createInboxStub } from '@deepseek-ai/dsh-agent-loop-testkit'
-import type { SubagentActivation, SubagentStartRequest } from '../src/types.ts'
 
 const parents = new WeakMap<Context, Promise<WeakMap<Agent, Agent>>>()
 
@@ -52,28 +51,4 @@ export async function externalTestParent(ctx: Context, cwd?: string): Promise<Ag
   }
   ctx.agents.register(parent)
   return parent
-}
-
-/** Start through the activation service while preserving a backend fixture's workspace input. */
-export async function startExternalActivation(
-  ctx: Context,
-  provider: string,
-  request: SubagentStartRequest,
-): Promise<SubagentActivation> {
-  const registry = await parentStore(ctx)
-  let parent = ctx.agents.get(request.parent.id) === request.parent
-    ? request.parent
-    : registry.get(request.parent)
-  if (parent === undefined) {
-    parent = await externalTestParent(ctx, request.parent.session.header.cwd)
-    registry.set(request.parent, parent)
-  }
-  const { label, signal, ...execution } = request
-  return ctx.subagents.startActivation({
-    provider,
-    label: label ?? 'External test task',
-    ...execution, parent,
-    signal,
-    delivery: 'caller',
-  })
 }

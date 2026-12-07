@@ -24,11 +24,6 @@ export function managerState(ctx: Context) {
   }
 }
 
-/** Remove only the map entry, leaving its Agent live for collision coverage. */
-export function dropActivation(ctx: Context, childId: SessionId): void {
-  managerState(ctx).resident.delete(childId)
-}
-
 /** Register an idle fixture Activation without starting a model turn. */
 export function bindSubagentActivation(
   ctx: Context, child: Agent, root: Agent, ancestors: readonly SessionId[] = [root.id],

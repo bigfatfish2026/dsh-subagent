@@ -80,3 +80,7 @@ npm run build          # = bash scripts/build.sh
 - `tests/` 现有 12 个 spec（`npx -y vitest@3 run`：12 files / 196 tests，192 过 4 败）。上游另有 14 个 import `../../../core/agent-loop/tests/mock-adapter.ts` 这类 monorepo 内部 fixture，在本仓永远加载失败，已删掉；别再把它们加回来。跑测试前要先装 `package.json` 里声明的 devDependencies（步骤见 `AGENTS.md`）。
 - 这是源码 fork，不是产物补丁。早先那套「从全局安装目录拷 `lib/` 再打 patch」的 `patches/` 和 `scripts/rebuild.sh` 已随改造删除，历史留在 git log 里。
 - 不要往这个仓库里塞 `node_modules` 和 `.build-tools`。
+
+## License
+
+MIT © bigfatfish2026

@@ -10,6 +10,10 @@
     "type": "git",
     "url": "git+https://github.com/bigfatfish2026/dsh-subagent.git"
   },
+  "homepage": "https://github.com/bigfatfish2026/dsh-subagent#readme",
+  "bugs": {
+    "url": "https://github.com/bigfatfish2026/dsh-subagent/issues"
+  },
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",

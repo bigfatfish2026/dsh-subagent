@@ -11,3 +11,10 @@ coverage/
 .vitest/
 .cache/
 *.tgz
+
+# 开源就绪（AGENTS.md 公开仓库审查第 4 条）
+dist/
+logs/
+*.db
+*.sqlite*
+state/

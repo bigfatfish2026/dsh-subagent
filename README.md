@@ -61,7 +61,7 @@ npm run build          # = bash scripts/build.sh
 }
 ```
 
-`$DSH_SUBAGENT_DIR` 指本仓 clone 后的绝对路径；JSON 不会展开环境变量，实际配置时把整段替换成真实路径（例如 `${HOME}/dev/dsh-subagent`）。
+`$DSH_SUBAGENT_DIR` 指本仓 clone 后的绝对路径；JSON 不会展开环境变量，实际配置时把整段替换成真实路径（例如 `${HOME}/fatfish/plugins/dsh-subagent`）。
 
 改完 `pnpm i`，重启宿主生效。关掉结算通知：
 

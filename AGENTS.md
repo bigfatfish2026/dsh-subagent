@@ -4,21 +4,21 @@
 
 ## 这个仓库是什么
 
-官方 `@deepseek-ai/dsh-subagent` 0.2.2-rc.5 的源码自建版。源码取自官方 monorepo 的 tag `dsh-v0.2.2-rc.5`（commit `9c2670d`）里的 `packages/subagent/subagent`，`lib/` 由本仓库自己构建并随仓库提交。
+官方 `@deepseek-ai/dsh-subagent` 0.3.0-rc.1 的源码自建版。源码取自官方 monorepo 的 tag `dsh-v0.3.0-rc.1`（commit `bb6cdc3`）里的 `packages/subagent/subagent`，`lib/` 由本仓库自己构建并随仓库提交。
 
 唯一的功能改动是 `settlementNotice` 开关，默认 `true`，行为与上游一致：
 
-- `src/index.ts`：`SubagentRuntime.Config` 接口加 `settlementNotice: boolean`，schema 加 `z.boolean().default(true)`；创建 `SubagentManager` 时把 `() => this.config.settlementNotice` 当访问器传进去（这个类里没有 `this.config`）。
+- `src/index.ts`：`SubagentRuntime.Config` 接口加 `settlementNotice: boolean`，schema 加 `z.boolean().default(true)`；创建 `SubagentManager` 时在 `() => this.maxActiveSubagents` 之后追加第 4 个参数 `() => this.config.settlementNotice`。0.3.0-rc.1 上游把容量访问器改成了 getter，补丁要跟着落在新调用点上。
 - `src/manager.ts`：`SubagentManager` 构造函数收这个访问器，`notifySettlement()` 开头 `=== false` 直接返回。
 
-除此之外 `src/`、`locale/`、`README.upstream.md`、`README.upstream.zh.md`、`tsconfig.upstream.json` 与 tag 原样一致，可以用 diff 核对。`tests/` 例外：上游 33 个 spec 里 14 个依赖 monorepo 内部 fixture，在本仓永远跑不了，已裁掉，只留 12 个（其中 `external-activation.spec.ts` 有 4 条在单包环境仍失败，见下面「测试」一节）。
+除此之外 `src/`、`locale/`、`README.upstream.md`、`README.upstream.zh.md`、`README.upstream.i18n.yaml`、`tsconfig.upstream.json` 与 tag 原样一致，可以用 diff 核对。`tests/` 例外：上游 29 个 spec 里 15 个依赖 monorepo 内部 fixture，在本仓永远跑不了，已裁掉，只留 14 个（其中 `external-activation.spec.ts` 有 4 条在单包环境仍失败，见下面「测试」一节）。
 
 ## 升级流程
 
 按顺序做完，别跳步。先把新版本号定下来，下面命令都用 `$VERSION`：
 
 ```bash
-VERSION=0.2.2-rc.5   # 换成新版本
+VERSION=0.3.0-rc.1   # 换成新版本
 ```
 
 **1. 取新 tag 的源码。不要 clone 整仓**——350MB 在本机上会卡死。用 codeload 的 tag tarball（34MB 左右），只解那一个包目录：
@@ -101,28 +101,28 @@ done
 
 ## 测试
 
-`tests/` 现有 12 个 spec，196 条用例里 192 条过、4 条败；上游那 14 个依赖 monorepo 内部 fixture 的已在本仓裁掉，`git log` 里查得到。败的 4 条全在 `external-activation.spec.ts`（`delivers the full failed result with parent delivery`、`preserves the completed result for parent delivery when cleanup fails`、`reports external completed/aborted without offering another turn`），现象是 parent inbox `nextTurn` 空、通知没落地；用未打补丁的上游 rc.5 源码同样 4 条败，与本仓 `settlementNotice` 补丁无关，是单包测试环境里 `ctx.agents.get(parentId)` 拿到的 Agent 与 fixture 注册的不是同一个投递对象。要么按同样口径再裁，要么另开票查，别拿它当「补丁坏了」。裁掉的判据就是一条：任何 `from '../../../...'` 的 import 都指向上游 monorepo 里不存在的路径（`core/agent-loop/tests/mock-adapter.ts`、`settings/settings/tests/live-config.ts`、`llm/llm-deepseek/tests/helpers.ts`、`session/session-persistence-jsonl/src/format.ts`、`storage/*`、`schedule/*`），公开环境加载即失败。**这不是回归，别去修，也别把路径改成 npm 包。**
+`tests/` 现有 14 个 spec，236 条用例里 232 条过、4 条败；上游那 15 个依赖 monorepo 内部 fixture 的已在本仓裁掉，`git log` 里查得到。败的 4 条全在 `external-activation.spec.ts`（`delivers the full failed result with parent delivery`、`preserves the completed result for parent delivery when cleanup fails`、`reports external completed/aborted without offering another turn`），现象是 parent inbox `nextTurn` 空、通知没落地；用未打补丁的上游源码同样 4 条败，与本仓 `settlementNotice` 补丁无关，是单包测试环境里 `ctx.agents.get(parentId)` 拿到的 Agent 与 fixture 注册的不是同一个投递对象。要么按同样口径再裁，要么另开票查，别拿它当「补丁坏了」。裁掉的判据就是一条：任何 `from '../../../...'` 的 import 都指向上游 monorepo 里不存在的路径（`core/agent-loop/tests/mock-adapter.ts`、`settings/settings/tests/live-config.ts`、`llm/llm-deepseek/tests/helpers.ts`、`session/session-persistence-jsonl/src/format.ts`、`storage/*`、`schedule/*`），公开环境加载即失败。**这不是回归，别去修，也别把路径改成 npm 包。**
 
 跑之前先装依赖。`package-lock.json` 现在是完整的，直接照 lock 装就行（rc.1 那会儿 lock 里没有 testkit，才要 `--no-save` 单独补）：
 
 ```bash
-rm -rf node_modules && npm ci      # 99 个包，约 3s（有缓存）
-npx -y vitest@3 run                # 12 files / 196 tests，192 过 4 败（见上）
+rm -rf node_modules && npm ci      # 104 个包，约 5s（有缓存）
+npx -y vitest@3 run                # 14 files / 236 tests，232 过 4 败（见上）
 ```
 
-**别在 `node_modules/` 里留着上一版的包再跑 `npm install`**：npm 会拿旧的 rc.x 树去解 peer，报 ERESOLVE 说 `dsh-agent@rc.1` 与 root 要的 rc.5 冲突。要么先 `rm -rf node_modules`，要么 `mv node_modules /tmp/x` 之后 `npm install --package-lock-only` 重解 lock。
+**换了版本号以后 `package-lock.json` 也得一起换掉**：2026-12-13 升 rc.1 时，旧的 rc.5 lock 会让 npm 抱着旧快照解 peer，报一串 ERESOLVE（`cordis@4.1.0` 与 root 要的 `~4.2.0` 冲突）。做法是 `rm -rf node_modules package-lock.json && npm install`，让它整棵重解；只删 node_modules 不够。
 
-升级取新 tag 源码后，`tests/` 会重新带回来那 14 个。判据：`grep -l "from '\.\./\.\./\.\./" tests/*.spec.ts` 列出的就是，连它们专属的 helper/fixture 一起删；删之前确认没有别的 spec 引用（`grep -rn <名字> tests/src`）。
+升级取新 tag 源码后，`tests/` 会重新带回来那 15 个。判据：`grep -l "from '\.\./\.\./\.\./" tests/*.spec.ts` 列出的就是，连它们专属的 helper/fixture 一起删；删之前确认没有别的 spec 引用（`grep -rn <名字> tests/src`）。
 
 ## 验收清单
 
-- [ ] `lib/index.js` 导出数（0.2.2-rc.4 及以前是 25 个，rc.5 是 26 个）：
+- [ ] `lib/index.js` 导出数（0.2.2-rc.5 与 0.3.0-rc.1 都是 26 个）：
 
 ```bash
 node --input-type=module -e "const m=await import('./lib/index.js'); console.log(Object.keys(m).length)"
 ```
 
-- [ ] 四个 exports 子路径都能 import（数量可以不等于入口的；rc.5 没有 `/internal`）：
+- [ ] 四个 exports 子路径都能 import（数量可以不等于入口的；rc.5 起没有 `/internal`，rc.1 也没有）：
 
 ```bash
 node --input-type=module -e "
@@ -140,7 +140,7 @@ const { SubagentRuntime } = await import('./lib/index.js')
 console.log(SubagentRuntime.Config({}).settlementNotice)"
 ```
 
-- [ ] `lib` 里 js 文件数（rc.5 仍是 25 = 22 个 `lib/types/*.js` + `lib/index.js` + 两个 typert.js；rc.5 少了 `internal.ts`、多了 `names.ts`，数量没变），d.ts 是 24：
+- [ ] `lib` 里 js 文件数（rc.1 是 26 = 23 个 `lib/types/*.js` + `lib/index.js` + 两个 typert.js；rc.1 新增 `model-selection.ts`，比 rc.5 多一个），d.ts 是 25：
 
 ```bash
 find lib -name '*.js' | wc -l; find lib -name '*.d.ts' | wc -l

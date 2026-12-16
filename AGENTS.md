@@ -4,7 +4,7 @@
 
 ## 这个仓库是什么
 
-官方 `@deepseek-ai/dsh-subagent` 0.3.0-rc.1 的源码自建版。源码取自官方 monorepo 的 tag `dsh-v0.3.0-rc.1`（commit `bb6cdc3`）里的 `packages/subagent/subagent`，`lib/` 由本仓库自己构建并随仓库提交。
+官方 `@deepseek-ai/dsh-subagent` 0.3.0-rc.2 的源码自建版。源码取自官方 monorepo 的 tag `dsh-v0.3.0-rc.2`（commit `3c8592f`）里的 `packages/subagent/subagent`，`lib/` 由本仓库自己构建并随仓库提交。
 
 唯一的功能改动是 `settlementNotice` 开关，默认 `true`，行为与上游一致：
 
@@ -18,7 +18,7 @@
 按顺序做完，别跳步。先把新版本号定下来，下面命令都用 `$VERSION`：
 
 ```bash
-VERSION=0.3.0-rc.1   # 换成新版本
+VERSION=0.3.0-rc.2   # 换成新版本
 ```
 
 **1. 取新 tag 的源码。不要 clone 整仓**——350MB 在本机上会卡死。用 codeload 的 tag tarball（34MB 左右），只解那一个包目录：
@@ -116,7 +116,7 @@ npx -y vitest@3 run                # 14 files / 236 tests，232 过 4 败（见�
 
 ## 验收清单
 
-- [ ] `lib/index.js` 导出数（0.2.2-rc.5 与 0.3.0-rc.1 都是 26 个）：
+- [ ] `lib/index.js` 导出数（0.2.2-rc.5、0.3.0-rc.1、0.3.0-rc.2 都是 26 个）：
 
 ```bash
 node --input-type=module -e "const m=await import('./lib/index.js'); console.log(Object.keys(m).length)"
@@ -140,7 +140,7 @@ const { SubagentRuntime } = await import('./lib/index.js')
 console.log(SubagentRuntime.Config({}).settlementNotice)"
 ```
 
-- [ ] `lib` 里 js 文件数（rc.1 是 26 = 23 个 `lib/types/*.js` + `lib/index.js` + 两个 typert.js；rc.1 新增 `model-selection.ts`，比 rc.5 多一个），d.ts 是 25：
+- [ ] `lib` 里 js 文件数（0.3.0-rc.2 与 rc.1 都是 26 = 23 个 `lib/types/*.js` + `lib/index.js` + 两个 typert.js；rc.1 新增 `model-selection.ts`，比 rc.5 多一个），d.ts 是 25：
 
 ```bash
 find lib -name '*.js' | wc -l; find lib -name '*.d.ts' | wc -l
